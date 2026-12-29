@@ -10,22 +10,15 @@ Hold **e** for 380 ms, then press **2** to type **é**. A quick tap types **e** 
   <img src="assets/picker.png" alt="The Windows picker showing è é ê ë ē ė ę with é highlighted in blue">
 </p>
 
-## Build and run
+## Download and run
 
-Requires 64-bit Windows 10 (1703 or later) or Windows 11 with .NET Framework 4.7.2 or newer. The build uses the .NET Framework compiler included with Windows.
+[Download AccentHold.exe for Windows x64](https://github.com/FranciscoPorto-dev/accent-hold-windows/releases/latest/download/AccentHold.exe) · [Release notes and source code](https://github.com/FranciscoPorto-dev/accent-hold-windows/releases/latest)
 
-To clone, build, and launch the app, run these commands in Windows PowerShell.
-
-```powershell
-git clone https://github.com/FranciscoPorto-dev/accent-hold-windows.git
-cd accent-hold-windows
-.\build.ps1
-.\bin\AccentHold.exe
-```
+Save `AccentHold.exe` in a folder you want to keep and double-click it. The app is portable and requires 64-bit Windows 10 (1703 or later) or Windows 11 with .NET Framework 4.7.2 or newer.
 
 Look for the teal **AH** icon in the notification area. Right-click it to pause, resume, or exit. Double-click it to toggle pause.
 
-**Start at sign-in.** Move `AccentHold.exe` to a permanent folder, press **Win+R**, enter `shell:startup`, and place a shortcut to the executable there. To uninstall, exit from the tray and delete the shortcut and executable.
+**Start at sign-in.** Press **Win+R**, enter `shell:startup`, and place a shortcut to the executable there. To uninstall, exit from the tray and delete the shortcut and executable.
 
 ## Type an accent
 
@@ -64,6 +57,15 @@ While enabled, the app uses Windows low-level keyboard and mouse hooks. It keeps
 The first letter passes through to the focused app. Choosing an accent sends Backspace and a Unicode character together using [SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput). The clipboard stays untouched. The picker cancels when the focused window or control changes, or a reported native caret moves.
 
 Use the picker in editable text. Some programs share a single window across fields or hide their caret, so the picker cannot always detect a changed insertion point. Elevated apps, games, custom editors, and input methods may block or interpret simulated input differently. Pause the app when you need normal letter repeat or add the program to the exclusion list.
+
+## Build from source
+
+Download and extract **Source code (zip)** from the [latest release](https://github.com/FranciscoPorto-dev/accent-hold-windows/releases/latest). Open Windows PowerShell in the folder containing `build.ps1` and run the following commands. The build uses the .NET Framework compiler included with Windows.
+
+```powershell
+.\build.ps1
+.\bin\AccentHold.exe
+```
 
 ## Tests
 
