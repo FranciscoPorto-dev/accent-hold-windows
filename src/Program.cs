@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Accent Hold")]
 [assembly: System.Reflection.AssemblyProduct("Accent Hold")]
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.1.0")]
 
 namespace AccentHold
 {

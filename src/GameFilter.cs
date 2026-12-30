@@ -46,7 +46,10 @@ namespace AccentHold
         {
             // Leave input alone when Windows denies access to a protected process.
             if (String.IsNullOrEmpty(path)) return true;
-            if (excluded.Contains(path.Substring(path.LastIndexOf('\\') + 1))) return true;
+            string executable = path.Substring(path.LastIndexOf('\\') + 1);
+            if (excluded.Contains(executable)) return true;
+            // Player and Studio share the same versioned Roblox install directory.
+            if (executable.Equals("RobloxPlayerBeta.exe", StringComparison.OrdinalIgnoreCase)) return true;
             if (windowClass == "UnityWndClass" || windowClass == "UnrealWindow") return true;
             foreach (string folder in GameFolders)
                 if (path.IndexOf(folder, StringComparison.OrdinalIgnoreCase) >= 0) return true;

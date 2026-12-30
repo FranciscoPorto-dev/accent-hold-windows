@@ -89,6 +89,11 @@ namespace AccentHold
             Check(games.Matches(@"C:\Games\Example.exe", "UnityWndClass"), "Unity game");
             Check(games.Matches(@"C:\Games\Example.exe", "UnrealWindow"), "Unreal game");
             Check(games.Matches(@"C:\Games\customgame.EXE", ""), "Manual exclusion");
+            Check(games.Matches(@"C:\Users\Player\AppData\Local\Roblox\Versions\version-123\RobloxPlayerBeta.exe", ""),
+                "Windowed Roblox Player with a custom exclusion list");
+            Check(games.Matches(@"D:\Games\ROBLOXPLAYERBETA.EXE", ""), "Roblox outside the default folder");
+            Check(!games.Matches(@"C:\Roblox\Versions\version-123\RobloxStudioBeta.exe", ""),
+                "Roblox Studio stays available for typing");
             Check(!games.Matches(@"C:\Steam\steamapps\common-tools\Editor.exe", ""), "Folder boundary");
             Check(!games.Matches(@"C:\Apps\Editor.exe", "Chrome_WidgetWin_1"), "Windowed editor");
             Check(games.Matches(null, ""), "Protected process");

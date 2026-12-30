@@ -45,7 +45,9 @@ The picker appears above the caret, or below it near the top edge of the screen.
 
 Accent Hold leaves movement keys, key repeats, and number keys alone in recognized games. It checks the focused window, so you can switch to another app and use accents while the game stays open.
 
-The picker skips Unity and Unreal game windows and programs in common game library folders, including Steam, Xbox, Epic, and GOG. It also skips fullscreen and borderless fullscreen windows that show no native Windows text caret. This can include fullscreen browsers and terminals.
+The picker skips Roblox Player even in windowed mode. You can still type accents in Roblox Studio. It also skips Unity and Unreal game windows and programs in common game library folders, including Steam, Xbox, Epic, and GOG.
+
+Fullscreen and borderless fullscreen windows without a native Windows text caret are skipped too. This can include fullscreen browsers and terminals.
 
 For a windowed game that still triggers the picker, add its executable name to `ACCENT_EXCLUDE` or double-click the tray icon to pause.
 
