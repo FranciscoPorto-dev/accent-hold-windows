@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -22,9 +20,7 @@ namespace AccentHold
         private readonly bool capsLayer;
         private bool capsHeld;
         private readonly Dictionary<Keys, Keys> arrows = new Dictionary<Keys, Keys>();
-        private readonly HashSet<string> excluded;
-        private uint lastProcess;
-        private bool excludedProcess;
+        private readonly GameFilter games;
         public bool Enabled { get; private set; }
         internal IntPtr PopupHandle { get { return bubble.Handle; } }
         public event Action InputFailed;
@@ -33,9 +29,7 @@ namespace AccentHold
         {
             picker = new Picker(delay);
             capsLayer = layer;
-            excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string name in exclusions.Split(';'))
-                if (name.Trim().Length != 0) excluded.Add(name.Trim());
+            games = new GameFilter(exclusions);
             keyboard = Keyboard;
             mouse = Mouse;
             timer.Tick += Tick;
@@ -63,24 +57,6 @@ namespace AccentHold
                 bubble.Hide();
             }
             Enabled = value;
-        }
-
-        private bool Excluded(uint pid)
-        {
-            if (pid != lastProcess)
-            {
-                lastProcess = pid;
-                excludedProcess = true;
-                try
-                {
-                    using (var process = Process.GetProcessById((int)pid))
-                        excludedProcess = excluded.Contains(process.ProcessName + ".exe");
-                }
-                catch (ArgumentException) { }
-                catch (InvalidOperationException) { }
-                catch (Win32Exception) { }
-            }
-            return excludedProcess;
         }
 
         private IntPtr Mouse(int code, IntPtr message, IntPtr data)
@@ -148,8 +124,7 @@ namespace AccentHold
             }
 
             var current = Target.Current();
-            if (current.Window == IntPtr.Zero || Excluded(current.Process) ||
-                (picker.Active && !StillHere(current)))
+            if (games.Skip(current) || (picker.Active && !StillHere(current)))
             {
                 picker.Reset();
                 return false;
@@ -193,7 +168,8 @@ namespace AccentHold
         private void Tick(object sender, EventArgs args)
         {
             var current = Target.Current();
-            if (!StillHere(current) || Windows.Shortcut()) picker.Cancel();
+            if (!StillHere(current) || games.Skip(current)) picker.Reset();
+            else if (Windows.Shortcut()) picker.Cancel();
             uint now = unchecked((uint)Environment.TickCount);
             // Some browsers expose a caret only through accessibility. Never wait
             // on a foreign application from the thread that handles keyboard input.
@@ -233,7 +209,7 @@ namespace AccentHold
         {
             if (result == '\0' || Windows.Shortcut()) return;
             Target current = Target.Current();
-            if (!target.SameField(current) || (!target.Caret.IsEmpty && target.Caret != current.Caret)) return;
+            if (!target.SameField(current) || games.Skip(current) || (!target.Caret.IsEmpty && target.Caret != current.Caret)) return;
             if (!Windows.Replace(result) && InputFailed != null) InputFailed();
         }
 

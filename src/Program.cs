@@ -1,11 +1,12 @@
 using System;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Threading;
 using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Accent Hold")]
 [assembly: System.Reflection.AssemblyProduct("Accent Hold")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
 
 namespace AccentHold
 {
@@ -15,20 +16,30 @@ namespace AccentHold
         private static void Main()
         {
             bool first;
+            string path = Application.ExecutablePath;
             using (var instance = new Mutex(true, @"Local\AccentHold.Windows", out first))
             {
                 if (!first) return;
                 Windows.SetProcessDpiAwarenessContext((IntPtr)(-4)); // per-monitor v2
                 Application.EnableVisualStyles();
-                try { Run(); }
+                try { if (!Run()) return; }
                 catch (Win32Exception error)
                 {
                     MessageBox.Show(error.Message, "Accent Hold", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
                 }
+            }
+
+            // Close the hooks and singleton mutex before launching the new copy.
+            try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = false }); }
+            catch (Win32Exception error)
+            {
+                MessageBox.Show("Could not restart Accent Hold. The previous version is saved at " +
+                    path + ".previous.\n\n" + error.Message, "Accent Hold", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
-        private static void Run()
+        private static bool Run()
         {
             uint delay;
             if (!uint.TryParse(Environment.GetEnvironmentVariable("ACCENT_HOLD_MS"), out delay)
@@ -51,12 +62,16 @@ namespace AccentHold
                 };
                 toggle.Click += switchMode;
                 tray.DoubleClick += switchMode;
-                menu.Items.Add("Exit", null, delegate { Application.Exit(); });
                 controller.InputFailed += delegate {
                     tray.ShowBalloonTip(3000, "Accent Hold", "Windows blocked text replacement in this app.", ToolTipIcon.Warning);
                 };
-                tray.Visible = true;
-                Application.Run();
+                using (var updates = new UpdateMenu(tray))
+                {
+                    menu.Items.Add("Exit", null, delegate { Application.Exit(); });
+                    tray.Visible = true;
+                    Application.Run();
+                    return updates.Restart;
+                }
             }
         }
     }

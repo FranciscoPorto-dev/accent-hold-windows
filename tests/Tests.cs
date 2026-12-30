@@ -1,5 +1,7 @@
 using System;
 using System.Diagnostics;
+using System.IO;
+using System.Text;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -35,8 +37,62 @@ namespace AccentHold
             Check(!picker.Release(key) && picker.Active, "Keep picker after release");
         }
 
+        private static void RejectRelease(string json, string message)
+        {
+            try { Release.Parse(Encoding.UTF8.GetBytes(json)); }
+            catch (InvalidDataException) { Check(true, message); return; }
+            throw new Exception(message);
+        }
+
+        private static void UpdateChecks()
+        {
+            const string json = @"{""tag_name"":""v9.10.2"",""draft"":false,""prerelease"":false,
+                ""assets"":[{""name"":""AccentHold.exe"",""state"":""uploaded"",""size"":3,
+                ""digest"":""sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"",
+                ""browser_download_url"":""https://github.com/FranciscoPorto-dev/accent-hold-windows/releases/download/v9.10.2/AccentHold.exe""}]}";
+            var release = Release.Parse(Encoding.UTF8.GetBytes(json));
+            Check(release.Version == new Version(9, 10, 2, 0), "Normalize release version");
+            RejectRelease(json.Replace("false", "true"), "Reject unpublished releases");
+            RejectRelease(json.Replace("v9.10.2", "v9.10.2-beta"), "Reject unstable version");
+            RejectRelease(json.Replace("AccentHold.exe", "Other.exe"), "Reject unrelated asset");
+            RejectRelease(json.Replace("github.com", "example.com"), "Reject foreign URL");
+            RejectRelease(json.Replace("sha256:", ""), "Reject missing digest");
+            RejectRelease(json.Replace("uploaded", "open"), "Reject incomplete upload");
+            var bytes = Encoding.ASCII.GetBytes("abc");
+            release.Verify(bytes);
+            bool rejected = false;
+            try { release.Verify(Encoding.ASCII.GetBytes("abd")); }
+            catch (InvalidDataException) { rejected = true; }
+            Check(rejected, "Reject corrupt download");
+            var old = Release.Parse(Encoding.UTF8.GetBytes(json.Replace("v9.10.2", "v1.0.0")));
+            rejected = false;
+            try { old.Install(bytes, null); }
+            catch (InvalidOperationException) { rejected = true; }
+            Check(rejected, "Prevent downgrade");
+
+            string path = Path.GetTempFileName();
+            try
+            {
+                rejected = false;
+                try { release.Install(bytes, path); }
+                catch (BadImageFormatException) { rejected = true; }
+                Check(rejected && new FileInfo(path).Length == 0, "Invalid binary leaves installation intact");
+            }
+            finally { File.Delete(path); }
+        }
+
         private static void Logic()
         {
+            var games = new GameFilter(" CustomGame.exe ;other.exe");
+            Check(games.Matches(@"D:\SteamLibrary\SteamApps\common\Example\Game.exe", "SDL_app"), "Steam game");
+            Check(games.Matches(@"D:\XboxGames\Example\Content\Game.exe", ""), "Xbox game");
+            Check(games.Matches(@"C:\Games\Example.exe", "UnityWndClass"), "Unity game");
+            Check(games.Matches(@"C:\Games\Example.exe", "UnrealWindow"), "Unreal game");
+            Check(games.Matches(@"C:\Games\customgame.EXE", ""), "Manual exclusion");
+            Check(!games.Matches(@"C:\Steam\steamapps\common-tools\Editor.exe", ""), "Folder boundary");
+            Check(!games.Matches(@"C:\Apps\Editor.exe", "Chrome_WidgetWin_1"), "Windowed editor");
+            Check(games.Matches(null, ""), "Protected process");
+
             string[] sets = { "aàáâäæãåā", "eèéêëēėę", "iîïíīįì", "oôöòóœøōõ", "uûüùúū",
                 "cçćč", "nñń", "sßśš", "yÿ", "zžźż", "lł" };
             foreach (string set in sets)
@@ -108,6 +164,42 @@ namespace AccentHold
             });
         }
 
+        private static void GameWindow(Controller controller)
+        {
+            using (var game = new Form { FormBorderStyle = FormBorderStyle.None, Opacity = 0.02 })
+            using (var button = new Button())
+            {
+                game.Controls.Add(button);
+                game.Show();
+                game.Activate();
+                button.Focus();
+                Pump(100);
+                Target initial = Target.Current();
+                Check(initial.Window == game.Handle && initial.Caret.IsEmpty, "Borderless window with no caret");
+                var small = game.Bounds;
+                Key(controller, Keys.A);
+                game.Bounds = Screen.FromHandle(game.Handle).Bounds;
+                Pump(300);
+                Check(initial.SameField(Target.Current()), "Same target after fullscreen transition");
+                Check(!IsWindowVisible(controller.PopupHandle), "Fullscreen cancels pending hold");
+                Key(controller, Keys.A, true);
+                Check(!Key(controller, Keys.S) && !Key(controller, Keys.S), "Game receives movement repeats");
+                Pump(300);
+                Check(!IsWindowVisible(controller.PopupHandle), "Holding movement key shows no picker");
+                Check(!Key(controller, Keys.D1) && !Key(controller, Keys.D1, true), "Game receives number keys");
+                Check(!Key(controller, Keys.S, true), "Game receives movement release");
+                game.Bounds = small;
+                Pump(100);
+                Key(controller, Keys.E);
+                Pump(300);
+                Check(IsWindowVisible(controller.PopupHandle), "Picker resumes when leaving fullscreen");
+                Key(controller, Keys.E, true);
+                game.Bounds = Screen.FromHandle(game.Handle).Bounds;
+                Pump(100);
+                Check(!IsWindowVisible(controller.PopupHandle), "Fullscreen dismisses open picker");
+            }
+        }
+
         // Exercise native focus, timers, drawing, and SendInput in our own edit control.
         // Simulate the hold locally so a failed focus check never sends a test keystroke.
         private static void Integration()
@@ -175,6 +267,10 @@ namespace AccentHold
                 other.Focus();
                 Pump(100);
                 Check(!IsWindowVisible(popup) && !Key(controller, Keys.D1) && other.Text == "Untouched", "Focus change cancels");
+                GameWindow(controller);
+                form.Activate();
+                other.Focus();
+                Pump(100);
                 controller.Enable(false);
                 using (var excluded = new Controller(100, false, "Tests.exe"))
                 {
@@ -213,6 +309,7 @@ namespace AccentHold
             try
             {
                 Logic();
+                UpdateChecks();
                 if (args.Length != 0 && args[0] == "--integration") Integration();
                 Console.WriteLine("Passed {0} checks", checks);
                 return 0;

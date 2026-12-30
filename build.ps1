@@ -6,7 +6,7 @@ $bin = Join-Path $root 'bin'
 [void][IO.Directory]::CreateDirectory($bin)
 
 $common = @('/nologo','/codepage:65001','/optimize+','/warnaserror+','/platform:x64',
-            '/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:Accessibility.dll',"/win32icon:$root\assets\icon.ico")
+            '/r:System.Net.Http.dll','/r:System.Runtime.Serialization.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:Accessibility.dll',"/win32icon:$root\assets\icon.ico")
 $sources = (Get-ChildItem -LiteralPath "$root\src" -Filter '*.cs').FullName
 & $compiler @common /target:winexe "/out:$bin\AccentHold.exe" @sources
 if ($LASTEXITCODE) { exit $LASTEXITCODE }

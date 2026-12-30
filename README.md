@@ -18,7 +18,15 @@ Save `AccentHold.exe` in a folder you want to keep and double-click it. The app 
 
 Look for the teal **AH** icon in the notification area. Right-click it to pause, resume, or exit. Double-click it to toggle pause.
 
-**Start at sign-in.** Press **Win+R**, enter `shell:startup`, and place a shortcut to the executable there. To uninstall, exit from the tray and delete the shortcut and executable.
+**Start at sign-in.** Press **Win+R**, enter `shell:startup`, and place a shortcut to the executable there. To uninstall, exit from the tray and delete the shortcut, executable, and any `AccentHold.exe.previous` backup.
+
+## Updates
+
+**Upgrading from v1.0.0?** That version has no updater. Choose **Exit** from the tray, [download the latest executable](https://github.com/FranciscoPorto-dev/accent-hold-windows/releases/latest/download/AccentHold.exe), replace the old file in the same folder, and open it again. Keep the same filename so your shortcuts still work.
+
+Starting with v1.1.0, Accent Hold checks GitHub Releases shortly after launch and once a day. Right-click **AH** and choose **Check for updates** to check immediately. When an update is available, choose **Install** and confirm to download it and restart. You can keep using the current version until you approve the update.
+
+The app compares the download with the size and SHA-256 digest reported by GitHub and checks that the program name and version match. The executable is unsigned. Updates require write access to the app folder. The previous executable is saved as `AccentHold.exe.previous`. To roll back, exit the app and restore that file to its original name.
 
 ## Type an accent
 
@@ -33,6 +41,14 @@ Hold **a, c, e, i, l, n, o, s, u, y** or **z**. You can release the letter once 
 
 The picker appears above the caret, or below it near the top edge of the screen. If Windows and the focused app provide no caret position, it appears near the bottom of the active monitor.
 
+## Games
+
+Accent Hold leaves movement keys, key repeats, and number keys alone in recognized games. It checks the focused window, so you can switch to another app and use accents while the game stays open.
+
+The picker skips Unity and Unreal game windows and programs in common game library folders, including Steam, Xbox, Epic, and GOG. It also skips fullscreen and borderless fullscreen windows that show no native Windows text caret. This can include fullscreen browsers and terminals.
+
+For a windowed game that still triggers the picker, add its executable name to `ACCENT_EXCLUDE` or double-click the tray icon to pause.
+
 ## Settings
 
 Set these environment variables before launching the app. Exit any running instance first.
@@ -41,7 +57,8 @@ Set these environment variables before launching the app. Exit any running insta
 | --- | --- | --- |
 | `ACCENT_HOLD_MS` | `380` | Hold duration in milliseconds, from 100 to 5000 |
 | `ACCENT_CAPS_LAYER` | `0` | Set to `1` to use Caps Lock with W/A/S/D as arrow keys. Turn off Caps Lock first. |
-| `ACCENT_EXCLUDE` | `cs2.exe;dota2.exe;osu!.exe;Minecraft.Windows.exe;hl2.exe` | Semicolon-separated executable names where the picker and Caps layer are disabled. Replaces the default list. |
+| `ACCENT_EXCLUDE` | `cs2.exe;dota2.exe;osu!.exe;Minecraft.Windows.exe;hl2.exe` | Semicolon-separated executable names where the picker and Caps layer are disabled. Replaces the default list of names. Automatic game detection stays active. |
+| `ACCENT_UPDATE_CHECK` | `1` | Set to `0` to disable automatic GitHub checks. Manual checks remain available. |
 
 For example, to increase the delay to 450 ms, run these commands from the executable's folder in PowerShell.
 
